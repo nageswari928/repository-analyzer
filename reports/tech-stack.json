@@ -1,0 +1,27 @@
+{
+  "repository": "employee-management-portal",
+  "analysis_timestamp": "2026-07-03T04:36:12.430072",
+  "languages": [
+    "HTML",
+    "CSS",
+    "YAML",
+    "JSON",
+    "JavaScript"
+  ],
+  "frameworks": [],
+  "backend": [],
+  "frontend": [
+    "CSS",
+    "JavaScript",
+    "HTML"
+  ],
+  "testing": [],
+  "database": [],
+  "devops": [
+    "GitHub Actions"
+  ],
+  "package_managers": [],
+  "version_control": [
+    "Git"
+  ]
+}

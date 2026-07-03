@@ -1,0 +1,13 @@
+# Repository Analyzer - Minimal Dependencies
+# Python 3.11+
+
+# All dependencies are from Python standard library:
+# - pathlib
+# - os
+# - json
+# - ast
+# - logging
+# - typing
+# - dataclasses
+
+# No third-party dependencies required
