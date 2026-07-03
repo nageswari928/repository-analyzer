@@ -10,7 +10,7 @@ import sys
 from pathlib import Path
 
 from analyzer.analyzer_engine import AnalyzerEngine
-from utils.json_writer import JsonWriter
+from utils.mongo_writer import MongoWriter
 
 
 def setup_logging(verbose: bool = False) -> None:
@@ -41,7 +41,7 @@ def parse_arguments() -> argparse.Namespace:
 Examples:
   python analyzer/main.py --repo-path ../employee-management-portal
   python analyzer/main.py --repo-path ./workspace/project --verbose
-  python analyzer/main.py -r /path/to/repo -o ./my-reports
+  python analyzer/main.py -r /path/to/repo -m mongodb://localhost:27017/
         """
     )
     
@@ -53,10 +53,10 @@ Examples:
     )
     
     parser.add_argument(
-        '--output-dir', '-o',
+        '--mongodb-uri', '-m',
         type=str,
-        default='./reports',
-        help='Output directory for reports (default: ./reports)'
+        default='mongodb://localhost:27017/',
+        help='MongoDB connection URI (default: mongodb://localhost:27017/)'
     )
     
     parser.add_argument(
@@ -87,10 +87,9 @@ def main() -> int:
         
         # Convert paths
         repo_path = Path(args.repo_path).resolve()
-        output_dir = Path(args.output_dir)
         
         logger.info(f"Repository path: {repo_path}")
-        logger.info(f"Output directory: {output_dir}")
+        logger.info(f"MongoDB URI: {args.mongodb_uri}")
         
         # Validate repository path
         if not repo_path.exists():
@@ -107,26 +106,19 @@ def main() -> int:
         # Run analysis
         reports = engine.analyze()
         
-        # Write reports
-        writer = JsonWriter(output_dir)
-        
-        # Write tech stack report
+        # Write report to MongoDB
         if 'tech_stack' in reports:
             tech_stack_report = reports['tech_stack']
-            output_path = writer.write_report_from_dataclass(
-                tech_stack_report,
-                'tech-stack.json'
-            )
-            logger.info(f"Tech stack report written to {output_path}")
+            report_dict = tech_stack_report.to_dict()
+            
+            writer = MongoWriter(uri=args.mongodb_uri)
+            writer.write_report(report_dict)
+            logger.info("Tech stack report written to MongoDB successfully")
         
-        # Future reports can be written here:
-        # if 'folder_structure' in reports:
-        #     writer.write_report_from_dataclass(reports['folder_structure'], 'folder-structure.json')
-        # if 'complexity' in reports:
-        #     writer.write_report_from_dataclass(reports['complexity'], 'complexity.json')
+        # Future reports (e.g. folder structure, complexity) are skipped to write only tech stacks
         
         logger.info("Analysis complete")
-        print(f"\n[SUCCESS] Analysis complete. Reports written to {output_dir}")
+        print("\n[SUCCESS] Analysis complete. Report successfully saved to MongoDB database 'repository_analyzer', collection 'repository_reports'.")
         
         return 0
     
