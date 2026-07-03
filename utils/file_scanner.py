@@ -61,14 +61,15 @@ class FileScanner:
         Returns:
             True if item should be included, False otherwise
         """
+        # Check parent paths for excluded directories (applies to both files and subdirectories)
+        for part in item.parts:
+            if part in EXCLUDED_DIRS:
+                return False
+
         # Check if directory should be excluded
         if item.is_dir():
             if item.name in EXCLUDED_DIRS:
                 return False
-            # Also check parent paths for excluded directories
-            for part in item.parts:
-                if part in EXCLUDED_DIRS:
-                    return False
         
         # Check if file should be excluded
         if item.is_file():

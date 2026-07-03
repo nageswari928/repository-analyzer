@@ -126,19 +126,19 @@ def main() -> int:
         #     writer.write_report_from_dataclass(reports['complexity'], 'complexity.json')
         
         logger.info("Analysis complete")
-        print(f"\n✓ Analysis complete. Reports written to {output_dir}")
+        print(f"\n[SUCCESS] Analysis complete. Reports written to {output_dir}")
         
         return 0
     
     except KeyboardInterrupt:
         logger.info("Analysis interrupted by user")
-        print("\nAnalysis interrupted.")
+        print("\n[INFO] Analysis interrupted.")
         return 130
     
     except Exception as e:
         logger = logging.getLogger(__name__)
         logger.error(f"Analysis failed: {e}", exc_info=True)
-        print(f"\n✗ Analysis failed: {e}")
+        print(f"\n[ERROR] Analysis failed: {e}")
         return 1
 
 
