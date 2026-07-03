@@ -11,6 +11,7 @@ from pathlib import Path
 
 from analyzer.analyzer_engine import AnalyzerEngine
 from utils.mongo_writer import MongoWriter
+from utils.json_writer import JsonWriter
 
 
 def setup_logging(verbose: bool = False) -> None:
@@ -60,6 +61,13 @@ Examples:
     )
     
     parser.add_argument(
+        '--json-out', '-j',
+        type=str,
+        default='',
+        help='Optional path to write JSON report output (disables MongoDB storage)'
+    )
+    
+    parser.add_argument(
         '--verbose', '-v',
         action='store_true',
         help='Enable verbose logging'
@@ -106,19 +114,35 @@ def main() -> int:
         # Run analysis
         reports = engine.analyze()
         
-        # Write report to MongoDB
+        # Write report to MongoDB or JSON file
         if 'tech_stack' in reports:
             tech_stack_report = reports['tech_stack']
             report_dict = tech_stack_report.to_dict()
             
-            writer = MongoWriter(uri=args.mongodb_uri)
-            writer.write_report(report_dict)
-            logger.info("Tech stack report written to MongoDB successfully")
+            if args.json_out:
+                # Direct JSON file output (no MongoDB)
+                json_path = Path(args.json_out).resolve()
+                writer = JsonWriter(json_path.parent)
+                writer.write_report(report_dict, json_path.name)
+                logger.info(f"Tech stack report written to file successfully: {json_path}")
+                print(f"\n[SUCCESS] Analysis complete. Report successfully saved to file: {json_path}")
+            else:
+                # Store in MongoDB, with graceful fallback to file on failure
+                try:
+                    writer = MongoWriter(uri=args.mongodb_uri)
+                    writer.write_report(report_dict)
+                    logger.info("Tech stack report written to MongoDB successfully")
+                    print("\n[SUCCESS] Analysis complete. Report successfully saved to MongoDB database 'repository_analyzer', collection 'repository_reports'.")
+                except Exception as db_err:
+                    fallback_dir = Path('./reports')
+                    logger.warning(f"MongoDB write failed: {db_err}. Falling back to local JSON output.")
+                    writer = JsonWriter(fallback_dir)
+                    fallback_path = writer.write_report(report_dict, 'tech-stack.json')
+                    print(f"\n[SUCCESS] Analysis complete. MongoDB write failed. Report fallback saved to file: {fallback_path}")
         
         # Future reports (e.g. folder structure, complexity) are skipped to write only tech stacks
         
         logger.info("Analysis complete")
-        print("\n[SUCCESS] Analysis complete. Report successfully saved to MongoDB database 'repository_analyzer', collection 'repository_reports'.")
         
         return 0
     
